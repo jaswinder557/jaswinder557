@@ -18,13 +18,13 @@ v1.2 files (Delhi delivery centre, SAP data + embedded lines, growth team, partn
 
 ## Excel workbook
 
-`Business_Plan_Germany_2027-2029_v1.0.xlsx` is the whole v1.2 plan as one workbook, built with the
+`Business_Plan_Germany_2027-2029_v1.1.xlsx` is the whole v1.2 plan as one workbook, built with the
 jas-excel-designer skill. The 36-month model runs on live formulas for Base, Upside and Downside at once
 and reproduces the `v12_*` model results. Change cream cells on Inputs, Roles and Hiring and everything
 recalculates; pick the scenario on the Dashboard. The workbook also covers the plan's text sections
 (benchmark, company, market, EU–India FTA, competitors, services, go-to-market, operations, risks,
-milestones, KPIs, scorecard, sources), with status dropdowns.
+milestones, KPIs, scorecard, sources), with status dropdowns. Money figures show ₹ next to € (lakh and crore), driven by the exchange rate on Inputs.
 
 `workbook/build_xlsx.py` rebuilds it (needs the jas-excel-designer `xlsx_style.py` helpers on the path):
 
-    python3 workbook/build_xlsx.py Business_Plan_Germany_2027-2029_v1.0.xlsx
+    python3 workbook/build_xlsx.py Business_Plan_Germany_2027-2029_v1.1.xlsx

@@ -35,6 +35,33 @@ def cell(ws, ref, v, fmt=None, bold=False, color=None, inp=False, wrap=False, si
         c.alignment = Alignment(wrap_text=wrap, vertical="top", horizontal=align)
     return c
 
+INR_CR = '₹#,##0.00" Cr";[Red]-₹#,##0.00" Cr"'
+INR_L = '₹#,##0.0" L";[Red]-₹#,##0.0" L"'
+INR_FULL = '[>=10000000]₹##\\,##\\,##\\,##0;[>=100000]₹##\\,##\\,##0;₹#,##0'
+from copy import copy as _copy
+def mirror_inr(ws, r0, r1, c0, c1, dr0, dc0, scale=1e7, fmt=None, money=None):
+    """Copy a block as formulas; money cells (euro formats) become EUR x InpFX / scale."""
+    fmt = fmt or INR_CR
+    money = money or {EUR, EURK, '€#,##0.00,,"M";[Red]-€#,##0.00,,"M"'}
+    for r in range(r0, r1 + 1):
+        for c in range(c0, c1 + 1):
+            src = ws.cell(row=r, column=c)
+            dst = ws.cell(row=dr0 + r - r0, column=dc0 + c - c0)
+            dst.font, dst.fill, dst.border, dst.alignment = _copy(src.font), _copy(src.fill), _copy(src.border), _copy(src.alignment)
+            v = src.value
+            if v is None:
+                continue
+            ref = f"{CL(c)}{r}"
+            if src.number_format in money:
+                dst.value = f"={ref}*InpFX/{int(scale)}"
+                dst.number_format = fmt
+            elif isinstance(v, str) and not v.startswith("="):
+                dst.value = v
+            else:
+                dst.value = f"={ref}"
+                dst.number_format = src.number_format
+        ws.row_dimensions[dr0 + r - r0].height = ws.row_dimensions[r].height
+
 def lines_for(text, width):
     if text is None or (isinstance(text, str) and text.startswith("=")):
         return 1
@@ -73,13 +100,15 @@ GEN = [
     ("InpOpeningCash", "Opening cash (share capital + founders)", 100000, EUR, "€25k share capital + €75k founders"),
     ("InpDSO", "Days sales outstanding (DSO)", 45, "int", "Receivables held at this many days of revenue"),
     ("InpTax", "Tax rate on positive EBITDA", 0.30, PCT, "Corporate + trade tax; no loss carry-forward (simplification)"),
-    ("InpFX", "Exchange rate (₹ per €)", 100, "int", "Assumption; update at launch"),
+    ("InpFX", "Exchange rate (₹ per €)", 100, "int", "Drives every ₹ figure in the workbook (L = lakh, Cr = crore). Update at launch"),
 ]
 def put_inputs(rows, r):
-    header_row(inp, r, 2, ["Input", "Value", "", "", "Note"], T); r += 1
+    header_row(inp, r, 2, ["Input", "Value", "In ₹", "", "Note"], T); r += 1
     for name, label, val, fmt, note in rows:
         cell(inp, f"B{r}", label)
         cell(inp, f"C{r}", val, fmt=fmt, inp=True)
+        if fmt == EUR:
+            cell(inp, f"D{r}", f"=C{r}*InpFX", fmt=INR_FULL)
         cell(inp, f"F{r}", note, color="595959", italic=True)
         nm(name, f"Inputs!$C${r}")
         r += 1
@@ -113,13 +142,15 @@ nm("InpFactoringSigned", f"Inputs!$C${r-1}")
 add_list_validation(inp, f"C{r-1}", "=Lists!$C$2:$C$3")
 r += 1
 section_label(inp, f"B{r}", "Funding events (cash in)", T); r += 1
-header_row(inp, r, 2, ["Source", "Month", "Amount", "", "Note"], T); r += 1
+header_row(inp, r, 2, ["Source", "Month", "Amount (€)", "In ₹", "Note"], T); r += 1
 f0 = r
 cell(inp, f"B{r}", "KfW start-up loan", inp=True); cell(inp, f"C{r}", 3, inp=True, fmt="int")
 cell(inp, f"D{r}", 100000, inp=True, fmt=EUR); cell(inp, f"F{r}", "Bank to confirm", color="595959", italic=True)
 for rr in range(r + 1, r + 5):
     for col in "BCD":
         cell(inp, f"{col}{rr}", None, inp=True, fmt=(EUR if col == "D" else None))
+for rr in range(f0, f0 + 5):
+    cell(inp, f"E{rr}", f'=IF(D{rr}="","",D{rr}*InpFX)', fmt=INR_FULL)
 nm("Fund_Month", f"Inputs!$C${f0}:$C${f0+4}")
 nm("Fund_Amt", f"Inputs!$D${f0}:$D${f0+4}")
 r = f0 + 6
@@ -166,9 +197,9 @@ ROLES = [
 ]
 NR = len(ROLES)
 ro = wb.create_sheet("Roles")
-setup_sheet(ro, T, widths={"A": 3, "B": 44, "C": 11, "D": 20, "E": 10, "F": 13, "G": 12, "H": 12, "I": 12, "J": 20, "K": 14, "L": 14, "M": 52})
-title_block(ro, "Roles: cost, rate and utilization", "One row per role, in the same order as the Model sheets. Change cream cells only.", T, width_cols=13)
-header_row(ro, 5, 2, ["Role", "Where", "Type", "Start count", "Monthly cost (€)", "Hourly rate (€)", "Utilization", "Scenario util. shock", "Revenue line", "Break-even rate (€/h)", "Rate ÷ break-even", "Note"], T, height=32)
+setup_sheet(ro, T, widths={"A": 3, "B": 44, "C": 11, "D": 20, "E": 10, "F": 13, "G": 12, "H": 12, "I": 12, "J": 20, "K": 14, "L": 14, "M": 15, "N": 13, "O": 52})
+title_block(ro, "Roles: cost, rate and utilization", "One row per role, in the same order as the Model sheets. Change cream cells only.", T, width_cols=15)
+header_row(ro, 5, 2, ["Role", "Where", "Type", "Start count", "Monthly cost (€)", "Hourly rate (€)", "Utilization", "Scenario util. shock", "Revenue line", "Break-even rate (€/h)", "Rate ÷ break-even", "Monthly cost (₹)", "Hourly rate (₹)", "Note"], T, height=32)
 R0 = 6
 for i, (role, where, typ, line, shock, note) in enumerate(ROLES):
     rc = cfg["roles"][i]
@@ -184,11 +215,13 @@ for i, (role, where, typ, line, shock, note) in enumerate(ROLES):
     ro.cell(row=rr, column=10, value=line)
     ro.cell(row=rr, column=11, value=f'=IF(AND($D{rr}="Billable",$H{rr}>0),$F{rr}/(InpHours*$H{rr}),"")')
     ro.cell(row=rr, column=12, value=f'=IF(K{rr}="","",G{rr}/K{rr})')
-    ro.cell(row=rr, column=13, value=note)
-style_table(ro, R0, R0 + NR - 1, 2, 13, T, formats={5: "int", 6: EUR, 7: "€#,##0.00", 8: "0%", 11: "€#,##0.00", 12: "0.00x"},
+    ro.cell(row=rr, column=13, value=f"=F{rr}*InpFX")
+    ro.cell(row=rr, column=14, value=f'=IF(G{rr}="","",G{rr}*InpFX)')
+    ro.cell(row=rr, column=15, value=note)
+style_table(ro, R0, R0 + NR - 1, 2, 15, T, formats={5: "int", 6: EUR, 7: "€#,##0.00", 8: "0%", 11: "€#,##0.00", 12: "0.00x", 13: INR_FULL, 14: "₹#,##0"},
             input_cols=[2, 3, 4, 5, 6, 7, 8, 9, 10], autofilter=False)
 for rr in range(R0, R0 + NR):
-    ro.cell(row=rr, column=13).alignment = Alignment(wrap_text=True, vertical="top")
+    ro.cell(row=rr, column=15).alignment = Alignment(wrap_text=True, vertical="top")
     ro.row_dimensions[rr].height = 28
 add_list_validation(ro, f"D{R0}:D{R0+NR-1}", "=Lists!$E$2:$E$4")
 add_list_validation(ro, f"I{R0}:I{R0+NR-1}", "=Lists!$C$2:$C$3")
@@ -476,6 +509,14 @@ single("Funding reserve needed (lowest cash + reserve months of opex)", lambda s
 single("Covered by the factoring line?", lambda s: f'IF({CL(SCOL[s])}{A["reserve"]}<=InpFactoring,"✔ Yes","⚠ No")', fmt="@", key="covered")
 for key in ("eb", "net", "cash", "low"):
     cf_negative_red(an, f"C{A[key]}:M{A[key]}", T)
+an_last = an.max_row
+mirror_inr(an, 4, an_last, 3, 13, 4, 15)
+for s_, c0 in SCOL.items():
+    an.merge_cells(start_row=4, start_column=c0 + 12, end_row=4, end_column=c0 + 14)
+    an.cell(row=4, column=c0 + 12).value = f"{s_} (₹ crore)"
+for c in range(15, 26):
+    an.column_dimensions[CL(c)].width = 3 if c in (18, 22) else 13
+an.column_dimensions["N"].width = 4
 an.freeze_panes = "C6"
 print_setup(an)
 
@@ -497,7 +538,7 @@ li.sheet_state = "visible"
 # ===========================================================================
 da = wb.create_sheet("Dashboard")
 setup_sheet(da, T, widths={"A": 3, **{CL(c): 13 for c in range(2, 14)}, "N": 3, "O": 8})
-title_block(da, "Germany IT services venture · 3-year plan 2027–2029", "[Company] GmbH (Frankfurt) + [Company] India Pvt Ltd (Delhi) · plan v1.2 · all figures in EUR", T, width_cols=13)
+title_block(da, "Germany IT services venture · 3-year plan 2027–2029", "[Company] GmbH (Frankfurt) + [Company] India Pvt Ltd (Delhi) · plan v1.2 · figures in EUR with ₹ equivalents", T, width_cols=13)
 cell(da, "B4", "Scenario shown:", bold=True, color=T["dark"])
 cell(da, "C4", "Base", inp=True, bold=True)
 add_list_validation(da, "C4", "=Lists!$B$2:$B$4", prompt="Pick Base, Upside or Downside")
@@ -514,12 +555,26 @@ kpi_tile(da, "F6", "EBITDA margin 2029", "=" + pick("ebm", 3), T, fmt=PCT, width
 kpi_tile(da, "H6", "People end 2029", "=" + pick("hc", 3), T, fmt="0", width=2, color=T["good"])
 kpi_tile(da, "J6", "Lowest cash", "=" + pick("low", 1), T, fmt=EURK, width=2, color=T["warn"])
 kpi_tile(da, "L6", "First EBITDA+ month", '="M"&' + pick("bem", 1), T, fmt="@", width=2, color=T["warn"])
+da.merge_cells("H8:I8")
+c = cell(da, "H8", '="Exchange rate ₹"&InpFX&" per €"', italic=True, color="595959", size=9); c.alignment = Alignment(horizontal="center")
+def inr_cr(x):
+    return f'IF({x}<0,"-","")&"₹"&TEXT(ABS({x})*InpFX/10000000,"#,##0.00")&" Cr"'
+for col, key, y in [("B", "rev", 3), ("D", "eb", 3), ("J", "low", 1)]:
+    c2 = CL(ord(col) - 64 + 1)
+    da.merge_cells(f"{col}8:{c2}8")
+    c = cell(da, f"{col}8", '="≈ "&' + inr_cr(pick(key, y)), italic=True, color="595959", size=11)
+    c.alignment = Alignment(horizontal="center")
+cell(da, "N8", None)
 da.merge_cells("B9:M9")
 cell(da, "B9", ("=DashScn&\" case: 2029 revenue \"&TEXT(" + pick("rev", 3) + ",\"€#,##0\")&\" with \"&TEXT(" + pick("ebm", 3) +
                 ",\"0.0%\")&\" EBITDA. \"&IF(" + pick("low", 1) + "<0,\"⚠ Cash dips to \"&TEXT(" + pick("low", 1) +
                 ",\"€#,##0\")&\" in month \"&" + pick("lowm", 1) + "&\" before factoring; reserve needed \"&TEXT(" + pick("reserve", 1) +
                 ",\"€#,##0\")&IF(" + pick("reserve", 1) + "<=InpFactoring,\", which the factoring line covers.\",\", MORE than the factoring line.\"),\"✔ Cash never goes below zero.\")"),
      bold=True, color=T["dark"], size=11, wrap=True)
+da["B9"].value = ("=DashScn&\" case: 2029 revenue \"&TEXT(" + pick("rev", 3) + ",\"€#,##0\")&\" (\"&" + inr_cr(pick("rev", 3)) +
+    "&\") with \"&TEXT(" + pick("ebm", 3) + ",\"0.0%\")&\" EBITDA. \"&IF(" + pick("low", 1) + "<0,\"⚠ Cash dips to \"&TEXT(" + pick("low", 1) +
+    ",\"€#,##0\")&\" (\"&" + inr_cr(pick("low", 1)) + "&\") in month \"&" + pick("lowm", 1) + "&\" before factoring; reserve needed \"&TEXT(" + pick("reserve", 1) +
+    ",\"€#,##0\")&\" (\"&" + inr_cr(pick("reserve", 1)) + "&\")\"&IF(" + pick("reserve", 1) + "<=InpFactoring,\", which the factoring line covers.\",\", MORE than the factoring line.\"),\"✔ Cash never goes below zero.\")")
 da.row_dimensions[9].height = 36
 da.merge_cells("B10:M10")
 cell(da, "B10", "=\"Scorecard verdict: \"&Verdict", bold=True, size=11, color=T["accent"])
@@ -549,7 +604,7 @@ da.page_setup.fitToHeight = 1
 # ===========================================================================
 mo = wb.create_sheet("Monthly")
 setup_sheet(mo, T, widths={"A": 3, "B": 8, "C": 10, "D": 13, "E": 13, "F": 13, "G": 13, "H": 13, "I": 11, "J": 11, "K": 14, "L": 14, "M": 14})
-title_block(mo, "Monthly view", "Columns D–J follow the scenario picked on the Dashboard; K–M show cash for all three scenarios.", T, width_cols=13)
+title_block(mo, "Monthly view", "Columns D–J follow the scenario picked on the Dashboard; K–M show cash for all three scenarios; N–R repeat the money columns in ₹ lakh.", T, width_cols=18)
 header_row(mo, 4, 2, ["Month", "Starting", "Revenue", "Delivery cost", "Gross profit", "Operating costs", "EBITDA", "Headcount", "Utilization", "Cash: Base", "Cash: Upside", "Cash: Downside"], T, height=30)
 def chooser(key, m):
     return f"INDEX(CHOOSE(DashIdx,{mref('Base', key)},{mref('Upside', key)},{mref('Downside', key)}),1,{m})"
@@ -564,9 +619,16 @@ for m in range(1, 37):
 style_table(mo, 5, 40, 2, 13, T, formats={2: "0", 3: "mmm-yy", 4: EUR, 5: EUR, 6: EUR, 7: EUR, 8: EUR, 9: "0", 10: "0%", 11: EUR, 12: EUR, 13: EUR}, autofilter=False)
 cf_negative_red(mo, "H5:H40", T)
 cf_negative_red(mo, "K5:M40", T)
+header_row(mo, 4, 14, ["Revenue (₹ L)", "EBITDA (₹ L)", "Cash Base (₹ L)", "Cash Upside (₹ L)", "Cash Downside (₹ L)"], T, height=30)
+for rr in range(5, 41):
+    for col, srcc in zip("NOPQR", "DHKLM"):
+        cell(mo, f"{col}{rr}", f"={srcc}{rr}*InpFX/100000", fmt=INR_L)
+style_table(mo, 5, 40, 14, 18, T, formats={c: INR_L for c in range(14, 19)}, autofilter=False)
+for col in "NOPQR":
+    mo.column_dimensions[col].width = 14
 mo.freeze_panes = "D5"
 line_chart(da, "B28", mo, (3, 5, 3, 40), (11, 4, 13, 40), "Month-end cash by scenario, before factoring (€)", T, width=30.5, height=8.5)
-line_chart(mo, "O4", mo, (3, 5, 3, 40), (4, 4, 4, 40), "Monthly revenue (selected scenario)", T, width=18, height=8)
+line_chart(mo, "T4", mo, (3, 5, 3, 40), (4, 4, 4, 40), "Monthly revenue (selected scenario)", T, width=18, height=8)
 print_setup(mo)
 
 # ===========================================================================
@@ -597,6 +659,8 @@ cell(sc, "B9", "How the levers are set: see Inputs → Scenario levers. Change a
 cell(sc, "B10", "Funding reserve rule: lowest cash before factoring, plus 3 months of operating costs at that point. A factoring line of up to €500k covers the downside because receivables reach €0.6–0.85M by 2029.", italic=True, color="595959")
 bar_chart(sc, "B12", sc, (2, 5, 2, 7), (3, 4, 5, 7), "Revenue by scenario (€)", T, width=17, height=7.5, y_fmt='€#,##0,"k"')
 bar_chart(sc, "H12", sc, (2, 5, 2, 7), (8, 4, 8, 7), "Lowest cash before factoring (€)", T, width=12, height=7.5, y_fmt='€#,##0,"k"')
+cell(sc, "B29", "Same comparison in ₹ crore (at the exchange rate on Inputs)", bold=True, color=T["dark"], size=11)
+mirror_inr(sc, 4, 7, 2, 11, 30, 2)
 print_setup(sc)
 
 # ===========================================================================
@@ -690,7 +754,10 @@ for k, (label, key, fmt) in enumerate([("", "rev", EUR), ("", "gm", PCT), ("", "
 d.ws.cell(row=f1, column=6, value="2028 grows ~220%: first full year of a team already hired")
 d.ws.cell(row=f1 + 1, column=6, value="Partner consultants (18% margin) hold it down; Delhi pods behind them lift it")
 d.ws.cell(row=f1 + 5, column=6, value="Downside needs the factoring line (see Scenarios)")
-d.p("=\"Downside: 2029 EBITDA \"&TEXT(Annual!M" + str(A['eb']) + ",\"€#,##0\")&\", but cash falls to \"&TEXT(Annual!K" + str(A['low']) + ",\"€#,##0\")&\" in month \"&Annual!K" + str(A['lowm']) + "&\" without a factoring line.\"", italic=True)
+cell(d.ws, f"B{d.r}", "Same figures in ₹ crore (at the exchange rate on Inputs)", bold=True, color=T["dark"])
+mirror_inr(d.ws, f1 - 1, l1, 2, 5, d.r + 1, 2)
+d.r += (l1 - f1 + 2) + 2
+d.p("=\"Downside: 2029 EBITDA \"&TEXT(Annual!M" + str(A['eb']) + ",\"€#,##0\")&\", but cash falls to \"&TEXT(Annual!K" + str(A['low']) + ",\"€#,##0\")&\" in month \"&Annual!K" + str(A['lowm']) + "&\" without a factoring line (₹\"&TEXT(-Annual!K" + str(A['low']) + "*InpFX/10000000,\"0.00\")&\" Cr shortfall).\"", italic=True)
 
 # ---- Benchmark
 d = Doc("Benchmark", "Benchmark: Swedium Global's model", "Public data from business databases; Swedium's own site could not be opened. Jaswinder's inside knowledge adds to it.", [26, 70, 40])
@@ -815,21 +882,21 @@ d.p("Larger alternatives: big integrators (TCS, Infosys, HCL, Tech Mahindra) ign
 d.p("Positioning: For German companies moving to S/4HANA or building embedded products who need experienced people fast, we are the German-contracted delivery partner with a Delhi engineering centre, led by founders who have done this work for 20+ years, unlike freelancer brokers or large integrators.", bold=True, color=T["dark"])
 
 # ---- Services
-d = Doc("Services", "Services, pricing and delivery model", "We sell only what the founders have delivered themselves. Each line has an entry offer, a main team offer and a recurring offer.", [36, 60, 18, 34])
+d = Doc("Services", "Services, pricing and delivery model", "We sell only what the founders have delivered themselves. Each line has an entry offer, a main team offer and a recurring offer. ₹ in offer prices at ₹100 per €.", [36, 60, 18, 34, 34])
 d.h("Line 1: SAP data management (led by Rajesh)")
 d.table(["Offer", "Scope", "Duration", "Price"], [
-    ["S/4HANA data-readiness assessment (entry)", "Data quality profiling of material, customer, vendor and finance masters; migration risk report; effort estimate", "2–3 weeks", "€15–25k fixed"],
-    ["Data migration factory", "Extraction, cleansing, mapping, load and reconciliation per wave (SAP Migration Cockpit, Syniti, SAP Data Services)", "3–18 months", "Delhi pod at €32/h + Rajesh or partner lead onsite"],
+    ["S/4HANA data-readiness assessment (entry)", "Data quality profiling of material, customer, vendor and finance masters; migration risk report; effort estimate", "2–3 weeks", "€15–25k fixed (₹15–25 L)"],
+    ["Data migration factory", "Extraction, cleansing, mapping, load and reconciliation per wave (SAP Migration Cockpit, Syniti, SAP Data Services)", "3–18 months", "Delhi pod at €32/h (₹3,200/h) + Rajesh or partner lead onsite"],
     ["MDG implementation and governance", "SAP MDG set-up, data ownership model, workflows, data quality rules", "4–9 months", "T&M or fixed price with 15–20% contingency"],
     ["Cut-over and go-live support", "Mock loads, cut-over plan, hypercare", "4–8 weeks per wave", "T&M, onsite lead"],
-    ["Data AMS (recurring)", "Master data maintenance, quality monitoring, small changes", "12-month retainer", "from €8k a month"],
+    ["Data AMS (recurring)", "Master data maintenance, quality monitoring, small changes", "12-month retainer", "from €8k a month (₹8 L)"],
 ])
 d.h("Line 2: Embedded and semiconductor software (led by Jaswinder)")
 d.table(["Offer", "Scope", "Duration", "Price"], [
-    ["Platform bring-up sprint (entry)", "Board bring-up, bootloader and Linux BSP for a new SoC or board; Yocto build", "3–4 weeks", "€20–30k fixed"],
-    ["Dedicated embedded pod", "Drivers (Ethernet, USB, flash), kernel and middleware, DPDK/ODP datapath, RTOS work", "6–24 months", "€28/h per engineer, lead included"],
+    ["Platform bring-up sprint (entry)", "Board bring-up, bootloader and Linux BSP for a new SoC or board; Yocto build", "3–4 weeks", "€20–30k fixed (₹20–30 L)"],
+    ["Dedicated embedded pod", "Drivers (Ethernet, USB, flash), kernel and middleware, DPDK/ODP datapath, RTOS work", "6–24 months", "€28/h (₹2,800/h) per engineer, lead included"],
     ["Networking and 5G software", "Datapath, radio unit and router software on NXP and similar silicon", "project", "T&M or milestones"],
-    ["Test automation lab (recurring)", "Automated regression for firmware, Wi-Fi routers, web services and apps", "monthly", "from €10k a month"],
+    ["Test automation lab (recurring)", "Automated regression for firmware, Wi-Fi routers, web services and apps", "monthly", "from €10k a month (₹10 L)"],
     ["Long-term maintenance (recurring)", "BSP upgrades, security patches, Yocto version moves", "yearly contract", "retainer"],
 ])
 d.h("Rate card (live from the Roles sheet)")
@@ -837,7 +904,10 @@ rows = []
 for i in range(5):
     rk = R0 + i
     rows.append([f"=Roles!B{rk}", f"=Roles!C{rk}", f"=Roles!G{rk}", f'=TEXT(Roles!F{rk},"€#,##0")&" a month · "&TEXT(Roles!L{rk},"0.00")&"x break-even"'])
-f1, l1 = d.table(["Role", "Where", "Rate (€/h)", "Loaded cost and multiple"], rows, fmts={4: "€#,##0.00"})
+for i, row in enumerate(rows):
+    rk = R0 + i
+    row.append(f'="₹"&TEXT(Roles!G{rk}*InpFX,"#,##0")&"/h · cost ₹"&TEXT(Roles!F{rk}*InpFX/100000,"0.00")&" L a month"')
+f1, l1 = d.table(["Role", "Where", "Rate (€/h)", "Loaded cost and multiple", "In ₹ (rate and cost)"], rows, fmts={4: "€#,##0.00"})
 d.p("Delhi costs assume salaries of €1,200–1,400 a month (about ₹12–16 lakh a year at ₹100 per euro) plus 25–30% for benefits, equipment and office. Market data: SAP consultants in New Delhi earn about ₹11.6–13.3 lakh (upGrad / AmbitionBox); embedded developers with 4–6 years in Gurgaon report ₹13–16 lakh (Glassdoor).", italic=True)
 d.h("What we do not sell")
 d.p("General app development, Microsoft or cloud projects, or staff for skills the founders cannot judge. A narrow offer is easier to explain, price and deliver well.")
@@ -850,9 +920,9 @@ d.p("Every account has a German-speaking owner (Rajesh, later the account manage
 d = Doc("GoToMarket", "Go-to-market and sales plan", "Year 1 wins 2–3 anchor clients through the founders' networks while a three-person growth team builds a steady flow of meetings.", [30, 12, 14, 14, 50, 46])
 d.h("Growth team (all from month 1)")
 d.table(["Role", "Where", "Time", "Cost", "Does", "Targets"], [
-    ["Marketing manager (part-time, freelance or Werkstudent)", "Germany", "15–20 h a week", "=Roles!F13", "German website and case studies, LinkedIn content in German, events (DSAG, embedded world, IHK), partner consultancy outreach, German proposals", "2 case studies a quarter; 4 events a year; 5 partner consultancies signed by month 12"],
-    ["Digital marketing executive (1–3 years)", "Delhi", "full-time", "=Roles!F14", "Target lists (Sales Navigator, Apollo), LinkedIn and email sequences, SEO and Google Ads, books meetings for Rajesh and Jaswinder, keeps the CRM clean", "400 contacts a month; 8–12 meetings a month by month 6; 4 qualified leads a month in Y1, 11 in Y2"],
-    ["HR and talent acquisition", "Delhi", "full-time", "=Roles!F15", "Sources profiles on Naukri, LinkedIn and referrals; screens; shares CVs within 48 hours; schedules client interviews; makes offers; onboarding and checks", "Bench of 30 pre-screened profiles by month 3; CV in under 48 hours; offer acceptance over 70%"],
+    ["Marketing manager (part-time, freelance or Werkstudent)", "Germany", "15–20 h a week", '=TEXT(Roles!F13,"€#,##0")&" (₹"&TEXT(Roles!F13*InpFX/100000,"0.0")&" L)"', "German website and case studies, LinkedIn content in German, events (DSAG, embedded world, IHK), partner consultancy outreach, German proposals", "2 case studies a quarter; 4 events a year; 5 partner consultancies signed by month 12"],
+    ["Digital marketing executive (1–3 years)", "Delhi", "full-time", '=TEXT(Roles!F14,"€#,##0")&" (₹"&TEXT(Roles!F14*InpFX/100000,"0.0")&" L)"', "Target lists (Sales Navigator, Apollo), LinkedIn and email sequences, SEO and Google Ads, books meetings for Rajesh and Jaswinder, keeps the CRM clean", "400 contacts a month; 8–12 meetings a month by month 6; 4 qualified leads a month in Y1, 11 in Y2"],
+    ["HR and talent acquisition", "Delhi", "full-time", '=TEXT(Roles!F15,"€#,##0")&" (₹"&TEXT(Roles!F15*InpFX/100000,"0.0")&" L)"', "Sources profiles on Naukri, LinkedIn and referrals; screens; shares CVs within 48 hours; schedules client interviews; makes offers; onboarding and checks", "Bench of 30 pre-screened profiles by month 3; CV in under 48 hours; offer acceptance over 70%"],
 ], fmts={5: EUR})
 d.p("A second HR person joins in month 13 and a third in month 25. A second digital marketing executive and a full-time German account manager join in month 19, when Rajesh's selling time runs out.", italic=True)
 d.h("Lead funnel needed (live: base case)")
@@ -937,7 +1007,7 @@ add_list_validation(d.ws, f"C{f1}:D{l1}", "=Lists!$G$2:$G$4")
 cf_heatmap(d.ws, f"E{f1}:E{l1}", T, reverse=True)
 
 # ---- Milestones
-d = Doc("Milestones", "Milestones and first 90 days", "Model figures are live from the base case; client and partner counts are targets.", [24, 14, 18, 14, 14, 20, 40])
+d = Doc("Milestones", "Milestones and first 90 days", "Model figures are live from the base case; client and partner counts are targets.", [24, 14, 18, 14, 14, 20, 52])
 d.h("Milestones")
 rows = []
 for m, cl, pa in [(6, "2–3", 3), (12, "4–5", 5), (24, "8–10", 8), (36, "15–18", 12)]:
@@ -948,6 +1018,10 @@ f1, l1 = d.table(["Milestone", "Clients", "Monthly revenue", "Headcount", "Partn
 d.ws.cell(row=f1, column=8, value="Break-even month")
 d.ws.cell(row=f1 + 2, column=8, value="17% EBITDA for 2028")
 d.ws.cell(row=f1 + 3, column=8, value="20% EBITDA for 2029")
+for rr in range(f1, l1 + 1):
+    note = d.ws.cell(row=rr, column=8).value
+    d.ws.cell(row=rr, column=8).value = (f'="₹"&TEXT(D{rr}*InpFX/100000,"0.0")&" L revenue, "&IF(G{rr}<0,"-₹","₹")&TEXT(ABS(G{rr})*InpFX/100000,"0.0")&" L EBITDA a month"'
+                                         + (f'&" · {note}"' if note else ""))
 d.h("First 90 days")
 f1, l1 = d.table(["When", "Action", "", "", "", "Owner", "Status"], [
     ["Week 1", "Legal review of founders' current employment contracts; sign shareholders' agreement; book notary", "", "", "", "Both", "Not started"],
@@ -1093,11 +1167,16 @@ readme_sheet(wb, "Germany IT services venture: business plan workbook",
               "Change assumptions only in cream cells on Inputs, Roles and Hiring; everything else recalculates.",
               "Compare scenarios on Scenarios and Annual; read the monthly detail on Monthly or the Model sheets.",
               "Track progress with the Status dropdowns (Company, EU_India_FTA, Operations, Milestones, Sources) and the KPIs sheet.",
-              "Set 'Factoring line signed?' on Inputs to Yes once signed: the scorecard verdict updates."],
-             T, version="v1.0 (plan v1.2)", date="18 Dec 2026", sheets=SHEETS)
+              "Set 'Factoring line signed?' on Inputs to Yes once signed: the scorecard verdict updates.",
+              "₹ figures sit next to € figures and use the exchange rate on Inputs (default ₹100 per €). L = lakh, Cr = crore."],
+             T, version="v1.1 (plan v1.2)", date="18 Dec 2026", sheets=SHEETS)
 rm = wb["README"]
 rr = rm.max_row + 2
 rm.cell(row=rr, column=2, value="Changelog").font = Font(bold=True, color=T["dark"])
+rm.cell(row=rr + 2, column=2, value="v1.1")
+rm.cell(row=rr + 2, column=3, value="Added ₹ next to € across Inputs, Roles, Dashboard, Monthly, Annual, Scenarios, Summary, Services, GoToMarket and Milestones, all driven by the exchange rate on Inputs.")
+rm.cell(row=rr + 2, column=3).alignment = Alignment(wrap_text=True, vertical="top")
+rm.row_dimensions[rr + 2].height = 30
 rm.cell(row=rr + 1, column=2, value="v1.0")
 rm.cell(row=rr + 1, column=3, value="First workbook version of business plan v1.2. Reproduces the plan's model (services_model.py) with live formulas; adds three side-by-side scenarios, a funding-reserve rule and status trackers.")
 rm.cell(row=rr + 1, column=3).alignment = Alignment(wrap_text=True)
