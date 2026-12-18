@@ -20,3 +20,28 @@ python3 jas-services-business-plan/skills/jas-services-business-plan/scripts/ser
 
 - **claude.ai / Claude app:** upload `dist/jas-services-business-plan.zip` as a skill (Settings > Capabilities > Skills).
 - **Claude Code:** copy `jas-services-business-plan/skills/jas-services-business-plan` into `~/.claude/skills/`, or add this folder as a plugin.
+
+## jas-excel-designer (v1.0)
+
+Builds well-organised, colourful, presentable Excel workbooks with live formulas: budgets, expense and sales trackers, dashboards, inventory, attendance, invoices, project plans, habit trackers, decision matrices and financial models.
+
+What it does:
+- 5-step workflow: intake, design plan, build, check, deliver. Tabs always flow README, Dashboard, Inputs, Data, Calc, Lists.
+- `scripts/xlsx_style.py`: openpyxl helpers for 8 themes (corporate, ocean, emerald, sunset, royal, festive, mono, midnight), KPI tiles, styled tables and totals, dropdowns, conditional-format presets, themed charts, named ranges, print setup, README tab. Includes an Indian lakh/crore ₹ number format.
+- `scripts/recalc_check.py`: recalculates a copy in LibreOffice and lists formula errors, Excel 365-only functions and typed numbers on calculated sheets.
+- `scripts/example_budget_dashboard.py`: a complete working example (see `jas-excel-designer/examples/`).
+- `references/`: themes and colour rules, 10 workbook layouts, formula rules and a cookbook.
+
+Try the example:
+
+```bash
+python3 jas-excel-designer/skills/jas-excel-designer/scripts/example_budget_dashboard.py Budget.xlsx --theme festive
+python3 jas-excel-designer/skills/jas-excel-designer/scripts/recalc_check.py Budget.xlsx
+```
+
+Needs Python 3 with `openpyxl`; the checker also needs LibreOffice.
+
+### Install
+
+- **claude.ai / Claude app:** upload `dist/jas-excel-designer.zip` as a skill (Settings > Capabilities > Skills).
+- **Claude Code:** copy `jas-excel-designer/skills/jas-excel-designer` into `~/.claude/skills/`, or add this folder as a plugin.
