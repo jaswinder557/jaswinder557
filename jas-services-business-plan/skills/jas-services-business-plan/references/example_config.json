@@ -1,0 +1,35 @@
+{
+  "name": "Example: 8-person India dev agency serving US/EU clients (figures in INR, illustrative only)",
+  "currency": "INR",
+  "months": 36,
+  "billable_hours_per_month": 160,
+  "demand_ramp_months": 6,
+  "new_hire_ramp_months": 3,
+  "annual_rate_increase": 0.05,
+  "annual_salary_increase": 0.10,
+  "opening_cash": 3000000,
+  "dso_days": 45,
+  "tax_rate": 0.25,
+  "roles": [
+    {"name": "Senior engineer", "billable": true, "start_count": 2, "hires": [{"month": 7, "count": 2}, {"month": 19, "count": 3}], "monthly_cost": 180000, "hourly_rate": 2500, "utilization": 0.75},
+    {"name": "Mid engineer", "billable": true, "start_count": 3, "hires": [{"month": 10, "count": 3}, {"month": 22, "count": 4}], "monthly_cost": 100000, "hourly_rate": 1800, "utilization": 0.80},
+    {"name": "QA / designer", "billable": true, "start_count": 1, "hires": [{"month": 13, "count": 1}], "monthly_cost": 70000, "hourly_rate": 1300, "utilization": 0.70},
+    {"name": "Project manager", "billable": false, "in_cogs": true, "start_count": 1, "hires": [{"month": 16, "count": 1}], "monthly_cost": 150000},
+    {"name": "Founder / sales", "billable": false, "start_count": 1, "monthly_cost": 150000}
+  ],
+  "overheads": {
+    "rent": 80000,
+    "tools_per_head": 6000,
+    "admin_other": 60000,
+    "marketing_pct_revenue": 0.03,
+    "marketing_fixed": 40000
+  },
+  "sales": {
+    "avg_deal_size": 1500000,
+    "win_rate": 0.25,
+    "lead_to_opportunity": 0.2,
+    "repeat_revenue_share": 0.5,
+    "commission_pct": 0.0
+  },
+  "funding": []
+}
