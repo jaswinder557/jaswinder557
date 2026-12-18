@@ -45,3 +45,7 @@ Needs Python 3 with `openpyxl`; the checker also needs LibreOffice.
 
 - **claude.ai / Claude app:** upload `dist/jas-excel-designer.zip` as a skill (Settings > Capabilities > Skills).
 - **Claude Code:** copy `jas-excel-designer/skills/jas-excel-designer` into `~/.claude/skills/`, or add this folder as a plugin.
+
+## Using these skills in Claude Code
+
+`.claude/skills/` links to every skill in this repo, so any Claude Code session opened on this repository loads them automatically. To use them in other projects, copy each `<skill>/skills/<skill>` folder into `~/.claude/skills/`.
