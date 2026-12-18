@@ -1,0 +1,253 @@
+{
+ "name": "[Company] GmbH - Germany onsite + India offshore (EUR) - UPSIDE",
+ "currency": "EUR",
+ "months": 36,
+ "billable_hours_per_month": 160,
+ "demand_ramp_months": 6,
+ "new_hire_ramp_months": 2,
+ "annual_rate_increase": 0.03,
+ "annual_salary_increase": 0.05,
+ "opening_cash": 100000,
+ "dso_days": 45,
+ "tax_rate": 0.3,
+ "roles": [
+  {
+   "name": "Onsite consultant DE",
+   "billable": true,
+   "start_count": 1,
+   "hires": [
+    {
+     "month": 4,
+     "count": 1
+    },
+    {
+     "month": 8,
+     "count": 1
+    },
+    {
+     "month": 11,
+     "count": 1
+    },
+    {
+     "month": 14,
+     "count": 2
+    },
+    {
+     "month": 17,
+     "count": 2
+    },
+    {
+     "month": 20,
+     "count": 1
+    },
+    {
+     "month": 23,
+     "count": 1
+    },
+    {
+     "month": 26,
+     "count": 2
+    },
+    {
+     "month": 29,
+     "count": 2
+    },
+    {
+     "month": 32,
+     "count": 2
+    }
+   ],
+   "monthly_cost": 7750,
+   "hourly_rate": 110.0,
+   "utilization": 0.82
+  },
+  {
+   "name": "Freelancer placed",
+   "billable": true,
+   "start_count": 0,
+   "hires": [
+    {
+     "month": 3,
+     "count": 1
+    },
+    {
+     "month": 6,
+     "count": 1
+    },
+    {
+     "month": 10,
+     "count": 1
+    },
+    {
+     "month": 14,
+     "count": 1
+    },
+    {
+     "month": 18,
+     "count": 1
+    },
+    {
+     "month": 22,
+     "count": 1
+    },
+    {
+     "month": 26,
+     "count": 1
+    },
+    {
+     "month": 30,
+     "count": 1
+    }
+   ],
+   "monthly_cost": 14760,
+   "hourly_rate": 123.75,
+   "utilization": 1.0
+  },
+  {
+   "name": "Offshore engineer India",
+   "billable": true,
+   "start_count": 2,
+   "hires": [
+    {
+     "month": 4,
+     "count": 2
+    },
+    {
+     "month": 7,
+     "count": 2
+    },
+    {
+     "month": 10,
+     "count": 2
+    },
+    {
+     "month": 13,
+     "count": 3
+    },
+    {
+     "month": 15,
+     "count": 3
+    },
+    {
+     "month": 17,
+     "count": 3
+    },
+    {
+     "month": 19,
+     "count": 3
+    },
+    {
+     "month": 21,
+     "count": 3
+    },
+    {
+     "month": 23,
+     "count": 3
+    },
+    {
+     "month": 25,
+     "count": 3
+    },
+    {
+     "month": 27,
+     "count": 3
+    },
+    {
+     "month": 29,
+     "count": 3
+    },
+    {
+     "month": 31,
+     "count": 3
+    },
+    {
+     "month": 33,
+     "count": 3
+    }
+   ],
+   "monthly_cost": 1833,
+   "hourly_rate": 33.0,
+   "utilization": 0.85
+  },
+  {
+   "name": "Offshore delivery lead India",
+   "billable": false,
+   "in_cogs": true,
+   "start_count": 0,
+   "hires": [
+    {
+     "month": 9,
+     "count": 1
+    },
+    {
+     "month": 21,
+     "count": 1
+    },
+    {
+     "month": 30,
+     "count": 1
+    }
+   ],
+   "monthly_cost": 3500
+  },
+  {
+   "name": "Founders (MD DE + Delivery Head IN)",
+   "billable": false,
+   "start_count": 2,
+   "hires": [],
+   "monthly_cost": 4500
+  },
+  {
+   "name": "Account manager DE",
+   "billable": false,
+   "start_count": 0,
+   "hires": [
+    {
+     "month": 13,
+     "count": 1
+    },
+    {
+     "month": 25,
+     "count": 1
+    }
+   ],
+   "monthly_cost": 8000
+  },
+  {
+   "name": "Recruiter / HR / admin",
+   "billable": false,
+   "start_count": 1,
+   "hires": [
+    {
+     "month": 13,
+     "count": 1
+    },
+    {
+     "month": 25,
+     "count": 1
+    }
+   ],
+   "monthly_cost": 1200
+  }
+ ],
+ "overheads": {
+  "rent": 3500,
+  "tools_per_head": 100,
+  "admin_other": 4500,
+  "marketing_pct_revenue": 0.02,
+  "marketing_fixed": 2500
+ },
+ "sales": {
+  "avg_deal_size": 150000,
+  "win_rate": 0.25,
+  "lead_to_opportunity": 0.2,
+  "repeat_revenue_share": 0.75,
+  "commission_pct": 0.01
+ },
+ "funding": [
+  {
+   "month": 3,
+   "amount": 100000
+  }
+ ]
+}
