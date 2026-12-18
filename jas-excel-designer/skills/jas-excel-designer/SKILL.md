@@ -5,9 +5,9 @@ description: "Jaswinder's (JAS) Excel builder: well-organised, colourful, presen
 
 # JAS Excel Designer
 
-**Version:** 1.0
+**Version:** 1.1
 **Generated:** 2026-12-18
-**Changelog:** v1.0 - First release. 8 colour themes, 10 workbook layouts, formula rules with a compatibility table, a style helper library (`xlsx_style.py`), a recalculation and error checker (`recalc_check.py`), and a working budget dashboard example.
+**Changelog:** v1.1 - Added 3 working examples (GST invoice, project Gantt, sales dashboard). Bar charts accept an axis maximum and format and list horizontal bars top-down, chart axes always show in Excel, and dropdowns accept several ranges. v1.0 - First release. 8 colour themes, 10 workbook layouts, formula rules with a compatibility table, a style helper library (`xlsx_style.py`), a recalculation and error checker (`recalc_check.py`), and a working budget dashboard example.
 
 ## When to use
 
@@ -15,13 +15,17 @@ Use this when Jaswinder asks for an Excel workbook or spreadsheet to be made or 
 
 It builds on Anthropic's `xlsx` skill. This skill adds the design, layout and house style; `xlsx` covers reading and editing awkward existing files. For a business plan model, `jas-services-business-plan` decides the numbers and this skill builds the workbook.
 
-Start the reply with: "Using jas-excel-designer v1.0".
+Start the reply with: "Using jas-excel-designer v1.1".
 
 ## Files
 
 - `scripts/xlsx_style.py`: helpers. `THEMES`, `FMT` number formats, `title_block`, `header_row`, `style_table`, `total_row`, `kpi_tile`, dropdowns and number checks, conditional formatting presets (`cf_data_bar`, `cf_heatmap`, `cf_status`, `cf_traffic_icons`, `cf_negative_red`, `cf_row_highlight`), charts (`bar_chart`, `line_chart`, `donut_chart`), `name_range`, `print_setup`, `readme_sheet`, `finish_workbook`.
 - `scripts/recalc_check.py`: recalculates a copy in LibreOffice and lists formula errors, Excel 365-only functions and typed numbers on calculated sheets.
-- `scripts/example_budget_dashboard.py`: a complete build that uses every convention. Copy it as the template for a new build.
+- Working examples. Copy the closest one as the template for a new build, and run any of them to see the result:
+  - `scripts/example_budget_dashboard.py`: budget with Inputs, Transactions, a category x month Summary, and a dashboard with KPI tiles, a line chart and a donut (ocean theme).
+  - `scripts/example_gst_invoice.py`: a one-page printable GST tax invoice. It switches between CGST+SGST and IGST by state, with discount, round-off and bank details (corporate theme).
+  - `scripts/example_project_gantt.py`: a project plan with a weekly Gantt timeline drawn by conditional formatting, the done portion shaded, a this-week marker, status labels, overdue tasks in red, and a progress summary (midnight theme).
+  - `scripts/example_sales_dashboard.py`: orders with price lookup, monthly targets, a region x month heatmap, a stacked column chart with a target line, product mix, and a top-5 customer list using LARGE + INDEX/MATCH (emerald theme).
 - `references/themes.md`: 8 themes, colour meaning, fonts and sizes.
 - `references/blueprints.md`: tab structure plus 10 layouts (budget, expenses, sales, inventory, project plan, attendance, invoice, financial model, habit tracker, decision matrix).
 - `references/formulas.md`: formula rules, a compatibility table, a cookbook, number formats and common mistakes.

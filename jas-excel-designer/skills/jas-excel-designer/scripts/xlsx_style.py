@@ -243,7 +243,8 @@ def add_list_validation(ws, cell_range, options_or_range, prompt=None):
         dv.prompt, dv.showInputMessage = prompt, True
     dv.error, dv.errorTitle, dv.showErrorMessage = "Pick a value from the list.", "Invalid", True
     ws.add_data_validation(dv)
-    dv.add(cell_range)
+    for part in cell_range.split():  # "A2:A50" or several: "G6 G9"
+        dv.add(part)
     return dv
 
 
@@ -319,7 +320,7 @@ def _color_series(chart, theme, line=False):
 
 
 def bar_chart(ws, anchor, data_ws, cats, data, title, theme, horizontal=False,
-              stacked=False, width=16, height=8, y_title=None):
+              stacked=False, width=16, height=8, y_title=None, y_max=None, y_fmt=None):
     """cats/data: (min_col, min_row, max_col, max_row) tuples on data_ws. data includes header row."""
     ch = BarChart()
     ch.type = "bar" if horizontal else "col"
@@ -332,6 +333,13 @@ def bar_chart(ws, anchor, data_ws, cats, data, title, theme, horizontal=False,
     if y_title:
         ch.y_axis.title = y_title
     ch.y_axis.majorGridlines = None
+    if horizontal:  # list top-to-bottom in the same order as the table
+        ch.x_axis.scaling.orientation = "maxMin"
+    if y_max is not None:
+        ch.y_axis.scaling.min, ch.y_axis.scaling.max = 0, y_max
+    if y_fmt:
+        ch.y_axis.number_format = FMT.get(y_fmt, y_fmt)
+    ch.x_axis.delete = ch.y_axis.delete = False
     _color_series(ch, theme)
     if len(ch.series) == 1:
         ch.legend = None
@@ -347,6 +355,7 @@ def line_chart(ws, anchor, data_ws, cats, data, title, theme, width=16, height=8
     ch.width, ch.height = width, height
     if y_title:
         ch.y_axis.title = y_title
+    ch.x_axis.delete = ch.y_axis.delete = False  # openpyxl 3.1 hides axes in Excel otherwise
     _color_series(ch, theme, line=True)
     ws.add_chart(ch, anchor)
     return ch

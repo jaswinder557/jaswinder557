@@ -31,6 +31,7 @@ Pick the blueprint closest to the request and adjust. The column lists below are
 - Data: Date, Invoice, Customer, Region, Product, Qty, Unit price, Discount %, Revenue (=Qty*Price*(1-Disc)), Rep.
 - Calc: revenue by month x region, top 10 customers (LARGE + INDEX/MATCH, or SORT/TAKE in Excel 365), target vs actual, MoM % and YoY %.
 - Dashboard: Revenue, Orders, Avg order value, % of target. Column chart by month, bar chart by region, data bars on the top-10 list.
+- Working example: `scripts/example_sales_dashboard.py`.
 
 ## 4. Inventory / stock register
 - Data: SKU, Item, Category, Unit, Opening, In, Out, Closing (=Opening+In-Out), Reorder level, Unit cost, Stock value.
@@ -41,6 +42,7 @@ Pick the blueprint closest to the request and adjust. The column lists below are
 - Data: ID, Task, Owner, Start, End, Days (=NETWORKDAYS(Start,End)), % done, Status, Depends on.
 - Timeline: one column per week with a header date. Cell formula =AND(week>=Start,week<=End). Conditional fill in `accent` where TRUE, and a darker fill for the done portion. Use 3-character columns.
 - Formatting: highlight overdue rows (End<TODAY() and % done<1) in red.
+- Working example: `scripts/example_project_gantt.py`.
 
 ## 6. Attendance / timesheet
 - Rows are people and columns are days of the month (headers from =DATE(Year,Month,col)). Codes P/A/L/H/WFH come from a dropdown.
@@ -51,6 +53,7 @@ Pick the blueprint closest to the request and adjust. The column lists below are
 - Then Subtotal, Discount, tax lines (CGST/SGST or IGST for India, VAT for EU, GST for AU/NZ), Round off, and Grand total.
 - Amount in words for INR: a lookup-table formula is long, so put the words in a note or fill them in with the build script.
 - Print area set, margins 0.4, centred horizontally.
+- Working example: `scripts/example_gst_invoice.py`.
 
 ## 8. Financial model (3-statement, business plan, DCF)
 - Inputs, then Revenue build, Costs, P&L, Cash flow, Balance sheet (if asked), Valuation, Scenarios.
